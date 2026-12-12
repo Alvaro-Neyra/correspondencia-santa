@@ -3,10 +3,15 @@ import type { CartaGuardada } from "@/types/carta";
 
 interface AlmacenGlobalCartas {
   __correspondenciaSantaCartas?: CartaGuardada[];
+  __correspondenciaSantaTotal?: number;
+}
+
+function obtenerAmbitoGlobal(): AlmacenGlobalCartas {
+  return globalThis as unknown as AlmacenGlobalCartas;
 }
 
 function obtenerAlmacen(): CartaGuardada[] {
-  const ambitoGlobal = globalThis as unknown as AlmacenGlobalCartas;
+  const ambitoGlobal = obtenerAmbitoGlobal();
   if (!ambitoGlobal.__correspondenciaSantaCartas) {
     ambitoGlobal.__correspondenciaSantaCartas = [];
   }
@@ -14,7 +19,8 @@ function obtenerAlmacen(): CartaGuardada[] {
 }
 
 /**
- * Guarda una nueva carta al inicio de la lista en memoria y mantiene el límite configurado.
+ * Guarda una nueva carta al inicio de la lista en memoria, actualiza el contador total
+ * y mantiene el límite configurado de cartas recientes.
  */
 export function guardarCarta(carta: CartaGuardada): CartaGuardada {
   const almacen = obtenerAlmacen();
@@ -24,6 +30,10 @@ export function guardarCarta(carta: CartaGuardada): CartaGuardada {
     almacen.length = MAXIMO_CARTAS_RECIENTES;
   }
 
+  const ambitoGlobal = obtenerAmbitoGlobal();
+  ambitoGlobal.__correspondenciaSantaTotal =
+    (ambitoGlobal.__correspondenciaSantaTotal ?? Math.max(0, almacen.length - 1)) + 1;
+
   return carta;
 }
 
@@ -32,4 +42,12 @@ export function guardarCarta(carta: CartaGuardada): CartaGuardada {
  */
 export function obtenerCartasRecientes(): CartaGuardada[] {
   return [...obtenerAlmacen()];
+}
+
+/**
+ * Devuelve la cantidad total de cartas recibidas por Santa en la instancia actual.
+ */
+export function obtenerTotalCartasRecibidas(): number {
+  const ambitoGlobal = obtenerAmbitoGlobal();
+  return ambitoGlobal.__correspondenciaSantaTotal ?? obtenerAlmacen().length;
 }

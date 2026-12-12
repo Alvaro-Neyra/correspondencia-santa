@@ -17,10 +17,14 @@ export const TIEMPO_ENTREGA_ELFOS_MS = 650;
  * Sugerencias rápidas para inspirar la carta del usuario.
  */
 export const SUGERENCIAS_CARTA: readonly string[] = [
+  "Quiero un perro.",
+  "Quiero aprender a programar.",
   "Este año me porté muy bien y me gustaría pedir un libro de aventuras.",
   "Deseo mucha salud, alegría y momentos especiales para toda mi familia.",
   "Prometo dejar galletas recién horneadas y leche tibia junto al árbol.",
   "Me encantaría recibir un juego de mesa para compartir en Nochebuena.",
+  "Me gustaría una bicicleta para salir a pasear.",
+  "Deseo viajar y vivir nuevas aventuras con mi familia.",
 ];
 
 /**
