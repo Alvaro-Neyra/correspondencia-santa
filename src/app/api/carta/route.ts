@@ -1,6 +1,10 @@
 import { NextResponse, connection } from "next/server";
 import { MENSAJES_APLICACION } from "@/lib/constantes";
-import { guardarCarta, obtenerCartasRecientes } from "@/lib/repositorioCartas";
+import {
+  guardarCarta,
+  obtenerCartasRecientes,
+  obtenerTotalCartasRecibidas,
+} from "@/lib/repositorioCartas";
 import { generarRespuesta } from "@/lib/santa";
 import { validarDatosCarta } from "@/lib/validacionCarta";
 import type { CartaGuardada, RespuestaErrorApi } from "@/types/carta";
@@ -13,7 +17,8 @@ export async function GET(): Promise<NextResponse> {
 
   try {
     const cartas = obtenerCartasRecientes();
-    return NextResponse.json({ cartas }, { status: 200 });
+    const totalCartas = obtenerTotalCartasRecibidas();
+    return NextResponse.json({ cartas, totalCartas }, { status: 200 });
   } catch (error) {
     console.error("Error al consultar cartas recientes:", error);
     const cuerpoError: RespuestaErrorApi = {
@@ -51,7 +56,7 @@ export async function POST(solicitud: Request): Promise<NextResponse> {
     }
 
     const { datosNormalizados } = resultadoValidacion;
-    const respuestaSanta = generarRespuesta(datosNormalizados);
+    const respuestaSanta = await generarRespuesta(datosNormalizados);
 
     const cartaGuardada: CartaGuardada = {
       id: crypto.randomUUID(),
@@ -61,11 +66,13 @@ export async function POST(solicitud: Request): Promise<NextResponse> {
     };
 
     guardarCarta(cartaGuardada);
+    const totalCartas = obtenerTotalCartasRecibidas();
 
     return NextResponse.json(
       {
         carta: cartaGuardada,
         respuestaSanta,
+        totalCartas,
       },
       { status: 201 }
     );

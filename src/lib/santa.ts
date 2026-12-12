@@ -1,6 +1,17 @@
+import { GoogleGenAI } from "@google/genai";
 import type { DatosCarta } from "@/types/carta";
 
 type PlantillaRespuesta = (datos: DatosCarta) => string;
+
+const MODELO_GEMINI_POR_DEFECTO = "gemini-4-hydrogen";
+const UBICACION_VERTEX_POR_DEFECTO = "us-central1";
+
+const INSTRUCCION_SISTEMA_SANTA =
+  "Eres Santa Claus respondiendo cartas desde el Polo Norte. " +
+  "Responde con un tono cálido, ingenioso y festivo, mencionando el nombre y la ciudad del remitente, " +
+  "y haciendo alguna referencia encantadora a los elfos, a Rodolfo o al trineo. " +
+  "Responde siempre en el mismo idioma en que esté escrita la carta. " +
+  "Limita tu respuesta a un máximo de 3 párrafos cortos y cierra con la firma: Santa Claus, Polo Norte.";
 
 const PLANTILLAS_RESPUESTA: readonly PlantillaRespuesta[] = [
   ({ nombre, ciudad }) =>
@@ -39,12 +50,65 @@ function calcularIndicePlantilla({ nombre, ciudad, carta }: DatosCarta): number 
   return acumulado;
 }
 
-/**
- * Genera una respuesta cálida y festiva de Santa sin depender aún de un modelo de IA.
- * Esta función actúa como punto único de extensión para integrar un LLM en el futuro.
- */
-export function generarRespuesta(datos: DatosCarta): string {
+function generarRespuestaRespaldo(datos: DatosCarta): string {
   const indice = calcularIndicePlantilla(datos);
   const plantilla = PLANTILLAS_RESPUESTA[indice] ?? PLANTILLAS_RESPUESTA[0];
   return plantilla(datos);
+}
+
+function crearClienteVertexAI(): GoogleGenAI | null {
+  const proyecto = process.env.GOOGLE_CLOUD_PROJECT?.trim();
+  if (!proyecto) {
+    return null;
+  }
+
+  const ubicacion =
+    process.env.GOOGLE_CLOUD_LOCATION?.trim() || UBICACION_VERTEX_POR_DEFECTO;
+
+  return new GoogleGenAI({
+    vertexai: true,
+    project: proyecto,
+    location: ubicacion,
+  });
+}
+
+/**
+ * Genera una respuesta personalizada de Santa usando Gemini en Vertex AI (ADC / cuenta de servicio).
+ * Si falta configuración o falla la llamada al modelo, utiliza las plantillas locales como respaldo.
+ */
+export async function generarRespuesta(datos: DatosCarta): Promise<string> {
+  const cliente = crearClienteVertexAI();
+  if (!cliente) {
+    console.warn(
+      "GOOGLE_CLOUD_PROJECT no está definido; usando plantilla local de respaldo."
+    );
+    return generarRespuestaRespaldo(datos);
+  }
+
+  const modelo = process.env.GEMINI_MODEL?.trim() || MODELO_GEMINI_POR_DEFECTO;
+  const promptUsuario =
+    `Remitente: ${datos.nombre}\n` +
+    `Ciudad: ${datos.ciudad}\n` +
+    `Carta:\n${datos.carta}`;
+
+  try {
+    const respuesta = await cliente.models.generateContent({
+      model: modelo,
+      contents: promptUsuario,
+      config: {
+        systemInstruction: INSTRUCCION_SISTEMA_SANTA,
+      },
+    });
+
+    const textoGenerado = respuesta.text?.trim();
+    if (!textoGenerado) {
+      console.warn("Gemini devolvió una respuesta vacía; usando plantilla de respaldo.");
+      return generarRespuestaRespaldo(datos);
+    }
+
+    return textoGenerado;
+  } catch (error) {
+    console.error("Error al invocar Gemini en Vertex AI; usando respaldo:", error);
+    return generarRespuestaRespaldo(datos);
+  }
 }
