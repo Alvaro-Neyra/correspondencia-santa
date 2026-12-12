@@ -9,6 +9,7 @@
 - **Lenguaje:** TypeScript `^5` (modo `strict: true`).
 - **Estilos y tipografía:** Tailwind CSS `4.3.3` con fuentes `Playfair Display` y `Plus Jakarta Sans` mediante `next/font/google`.
 - **Runtime y despliegue:** Node.js `20` (`node:20-alpine` en contenedor Docker para Google Cloud Run).
+- **IA Generativa:** SDK oficial `@google/genai` configurado para **Vertex AI / Google Cloud** mediante ADC / cuenta de servicio (sin API keys), modelo `gemini-4-hydrogen` por defecto.
 - **Calidad de código:** ESLint (`eslint-config-next`).
 
 ## 3. Funcionalidades
@@ -16,13 +17,16 @@
 ### Formulario de envío (`FormularioCarta`)
 - Ubicado en el panel izquierdo en escritorio (y en la parte superior en dispositivos móviles).
 - Incluye tres campos obligatorios: **Tu nombre**, **Tu ciudad** y **Tu carta para Santa** (con contador en tiempo real y límite máximo de `500` caracteres definido en `LIMITE_CARACTERES_CARTA`).
-- Ofrece chips de **sugerencias rápidas** (`SUGERENCIAS_CARTA`) para completar o complementar el texto de la carta con un clic.
+- Ofrece chips de **sugerencias rápidas** (`SUGERENCIAS_CARTA`) para completar o complementar el texto de la carta con un clic (como *"Quiero un perro."* o *"Quiero aprender a programar."*).
+- Muestra un **contador visible** sobre los paneles con el total de cartas recibidas por Santa (`totalCartas`).
 - Realiza validación en cliente y servidor, mostrando mensajes de error claros en español por campo.
 - Al enviar, deshabilita los controles y muestra el estado de carga *"Los elfos están entregando tu carta..."*.
 
 ### Postal de respuesta de Santa (`PostalSanta`)
 - Se muestra en la pestaña **Postal de Santa** dentro del panel derecho (`BuzonNavideno`).
-- Presenta la respuesta generada por `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` con apariencia de **postal real**:
+- Presenta la respuesta generada de forma asíncrona por `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` mediante **Gemini (`gemini-4-hydrogen`) en Vertex AI** usando `@google/genai` y autenticación ADC / cuenta de servicio (leyendo `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` y `GEMINI_MODEL` desde variables de entorno, sin API keys).
+- Utiliza `systemInstruction` para que Santa responda cálido, ingenioso y festivo, en el mismo idioma de la carta y en un máximo de **3 párrafos**, usando las plantillas locales como respaldo automático ante cualquier fallo.
+- Se presenta con apariencia de **postal real**:
   - **Borde tipo sello postal** (marco perforado/dentado alrededor de la postal y estampilla oficial del Polo Norte con matasellos).
   - **Tipografía manuscrita** (`Caveat`) para el mensaje de la carta, simulando escritura a mano.
   - **Firma oficial `"Santa Claus, Polo Norte"`** al pie de la postal y en las plantillas de respuesta.
@@ -123,12 +127,11 @@ La aplicación incluye un `Dockerfile` multi-etapa optimizado con `output: "stan
    Cloud Run utilizará `.gcloudignore` y `Dockerfile` para construir la imagen, iniciar el contenedor en el puerto `8080` y exponer la URL pública del servicio.
 
 ## 7. Decisiones tomadas
-- **Respuestas prediseñadas sin IA por ahora:** `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` elige entre cuatro plantillas festivas en español que personalizan el nombre, la ciudad y mencionan a los elfos, a Rodolfo y al trineo. Se aisló en un módulo propio para facilitar su reemplazo futuro por un modelo de lenguaje sin modificar los Route Handlers ni la UI.
+- **Integración con Gemini en Vertex AI + respaldo local:** `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` invoca al modelo `gemini-4-hydrogen` mediante `@google/genai` con `vertexai: true` y credenciales ADC / cuenta de servicio (configurando `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` y `GEMINI_MODEL` por variables de entorno). Si no hay credenciales configuradas o falla la llamada al modelo, recurre automáticamente a las cuatro plantillas festivas locales en español.
 - **Almacenamiento en memoria del servidor:** `src/lib/repositorioCartas.ts` conserva hasta `25` cartas recientes (`MAXIMO_CARTAS_RECIENTES`) en un arreglo anclado a `globalThis`. Esto evita requerir base de datos en esta primera versión y mantiene el estado durante recargas HMR en desarrollo, aunque los datos no persisten entre reinicios ni entre réplicas de Cloud Run.
 - **Next.js `standalone` + `await connection()`:** Se habilitó `output: "standalone"` para reducir el tamaño del contenedor en Cloud Run y se invocó `await connection()` en `GET /api/carta` para garantizar que la ruta sea dinámica bajo `cacheComponents: true`.
 - **Validación compartida:** `validarDatosCarta` se reutiliza tanto en el formulario del cliente como en el endpoint `POST /api/carta` para mantener reglas consistentes (campos obligatorios no vacíos y máximo `500` caracteres).
 
 ## 8. Pendientes
-- **Conectar un modelo de IA para que Santa responda:** Reemplazar la lógica de plantillas en `src/lib/santa.ts` por una llamada asíncrona a un LLM (por ejemplo, Gemini API) manteniendo la firma y el contrato de respuesta, junto con el manejo de variables de entorno para credenciales.
 - **Guardar las cartas de forma permanente:** Sustituir el almacenamiento en memoria de `src/lib/repositorioCartas.ts` por una base de datos persistente (como Cloud Firestore o PostgreSQL en Cloud SQL) para conservar el historial entre reinicios e instancias escaladas en Cloud Run.
 - **Verificación visual en navegador automatizado:** Ejecutar pruebas visuales y de consola en escritorio y móvil una vez habilitada la depuración remota de Chrome (`DevToolsActivePort`).
