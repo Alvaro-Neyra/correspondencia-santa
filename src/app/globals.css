@@ -1,26 +1,316 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --color-primary: #7f1d1d;
+  --color-primary-dark: #631414;
+  --color-primary-texto: #7f1d1d;
+  --color-secondary: #1b4332;
+  --color-dorado: #b45309;
+  --color-dorado-brillo: #d4af37;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-danger: #dc2626;
+  --color-surface: #faf1df;
+  --color-papel-input: #fdf7eb;
+  --color-borde-doodle: #221812;
+  --color-tinta: #221812;
+  --color-tinta-suave: #4f3d31;
+  --color-pergamino: #f3e6ce;
+}
+
+[data-tema="oscuro"] {
+  --color-primary: #991b1b;
+  --color-primary-dark: #7f1d1d;
+  --color-primary-texto: #fca5a5;
+  --color-secondary: #1e4d3b;
+  --color-dorado: #fbbf24;
+  --color-dorado-brillo: #eab308;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #f87171;
+  --color-surface: #1b2430;
+  --color-papel-input: #141c26;
+  --color-borde-doodle: #c5a96f;
+  --color-tinta: #f5ecd7;
+  --color-tinta-suave: #d1c4ac;
+  --color-pergamino: #121820;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-primary: var(--color-primary);
+  --color-primary-dark: var(--color-primary-dark);
+  --color-primary-texto: var(--color-primary-texto);
+  --color-secondary: var(--color-secondary);
+  --color-dorado: var(--color-dorado);
+  --color-dorado-brillo: var(--color-dorado-brillo);
+  --color-success: var(--color-success);
+  --color-warning: var(--color-warning);
+  --color-danger: var(--color-danger);
+  --color-surface: var(--color-surface);
+  --color-papel-input: var(--color-papel-input);
+  --color-borde-doodle: var(--color-borde-doodle);
+  --color-tinta: var(--color-tinta);
+  --color-tinta-suave: var(--color-tinta-suave);
+  --color-pergamino: var(--color-pergamino);
+  --font-sans: var(--font-doodle);
+  --font-serif: var(--font-doodle);
+  --font-mono: var(--font-mono);
+  --font-manuscrita: var(--font-manuscrita);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-pergamino);
+  background-image:
+    radial-gradient(ellipse at center, transparent 58%, rgba(146, 108, 62, 0.22) 100%),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 27px,
+      rgba(146, 108, 62, 0.09) 27px 28px
+    ),
+    radial-gradient(circle at 12% 10%, rgba(127, 29, 29, 0.06), transparent 38%),
+    radial-gradient(circle at 88% 15%, rgba(27, 67, 50, 0.06), transparent 36%);
+  color: var(--color-tinta);
+  font-family: var(--font-doodle), cursive, sans-serif;
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+[data-tema="oscuro"] body {
+  background-image:
+    radial-gradient(ellipse at center, transparent 55%, rgba(6, 10, 16, 0.55) 100%),
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 27px,
+      rgba(197, 169, 111, 0.06) 27px 28px
+    ),
+    radial-gradient(circle at 12% 10%, rgba(153, 27, 27, 0.14), transparent 40%),
+    radial-gradient(circle at 88% 15%, rgba(30, 77, 59, 0.14), transparent 38%);
+}
+
+.doodle-card {
+  border: 2px solid var(--color-borde-doodle);
+  border-radius: 10px 14px 12px 15px;
+  box-shadow: 4px 4px 0 0 var(--color-borde-doodle);
+}
+
+.doodle-button {
+  border: 2px solid var(--color-borde-doodle);
+  border-radius: 8px 11px 9px 10px;
+  box-shadow: 3px 3px 0 0 var(--color-borde-doodle);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
+}
+
+.doodle-button:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 0 var(--color-borde-doodle);
+}
+
+.doodle-button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 0 var(--color-borde-doodle);
+}
+
+.doodle-input {
+  border: 2px solid var(--color-borde-doodle);
+  border-radius: 7px 10px 8px 9px;
+}
+
+.borde-postal-navideno {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #7f1d1d 0 12px,
+    #faf1df 12px 20px,
+    #1b4332 20px 32px,
+    #d4af37 32px 38px,
+    #faf1df 38px 46px
+  );
+}
+
+.borde-sello-postal {
+  padding: 12px;
+  background-color: var(--color-pergamino);
+  background-image: radial-gradient(
+    circle at 8px 8px,
+    transparent 5px,
+    var(--color-surface) 5.5px
+  );
+  background-size: 16px 16px;
+  background-position: -8px -8px;
+}
+
+.estampilla-perforada {
+  border: 2px dashed var(--color-primary);
+  outline: 2px solid var(--color-borde-doodle);
+  outline-offset: 2px;
+}
+
+@keyframes doodle-balanceo {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes doodle-brazo-saludo {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes doodle-brazo-senala {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(4px) rotate(-6deg);
+  }
+}
+
+@keyframes doodle-flecha-abajo {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
+@keyframes doodle-vuelo-trineo {
+  0% {
+    transform: translateX(-22%) translateY(6px) rotate(-2deg);
+  }
+  25% {
+    transform: translateX(25%) translateY(-8px) rotate(1.5deg);
+  }
+  50% {
+    transform: translateX(65%) translateY(4px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translateX(105%) translateY(-7px) rotate(1deg);
+  }
+  100% {
+    transform: translateX(135%) translateY(5px) rotate(-2deg);
+  }
+}
+
+@keyframes doodle-nieve-caida {
+  0% {
+    transform: translateY(-16px) translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(190px) translateX(14px);
+    opacity: 0;
+  }
+}
+
+@keyframes doodle-nieve-fondo {
+  0% {
+    transform: translate3d(0, -6vh, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.65;
+  }
+  88% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate3d(18px, 106vh, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes doodle-estrella-brillo {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.12) rotate(4deg);
+    opacity: 1;
+  }
+}
+
+.anim-doodle-santa {
+  animation: doodle-balanceo 3.4s ease-in-out infinite;
+}
+
+.anim-doodle-brazo-izq {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: doodle-brazo-saludo 2.1s ease-in-out infinite;
+}
+
+.anim-doodle-brazo-der {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: doodle-brazo-senala 1.8s ease-in-out infinite;
+}
+
+.anim-doodle-flecha {
+  animation: doodle-flecha-abajo 1.4s ease-in-out infinite;
+}
+
+.anim-doodle-trineo {
+  animation: doodle-vuelo-trineo 16s linear infinite;
+}
+
+.anim-doodle-nieve {
+  animation: doodle-nieve-caida 5.5s linear infinite;
+}
+
+.anim-nieve-fondo {
+  will-change: transform, opacity;
+  animation: doodle-nieve-fondo 12s linear infinite;
+}
+
+.anim-doodle-estrella {
+  animation: doodle-estrella-brillo 2.8s ease-in-out infinite;
+}
+
+.capa-adornos-claros {
+  display: block;
+}
+
+.capa-nieve-oscura {
+  display: none;
+}
+
+[data-tema="oscuro"] .capa-adornos-claros {
+  display: none;
+}
+
+[data-tema="oscuro"] .capa-nieve-oscura {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-doodle-santa,
+  .anim-doodle-brazo-izq,
+  .anim-doodle-brazo-der,
+  .anim-doodle-flecha,
+  .anim-doodle-trineo,
+  .anim-doodle-nieve,
+  .anim-nieve-fondo,
+  .anim-doodle-estrella {
+    animation: none;
+  }
 }
