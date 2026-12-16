@@ -25,7 +25,7 @@
 ### Postal de respuesta de Santa (`PostalSanta`)
 - Se muestra en la pestaña **Postal de Santa** dentro del panel derecho (`BuzonNavideno`).
 - Presenta la respuesta generada de forma asíncrona por `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` mediante **Gemini (`gemini-4-hydrogen`) en Vertex AI** usando `@google/genai` y autenticación ADC / cuenta de servicio (leyendo `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` y `GEMINI_MODEL` desde variables de entorno, sin API keys).
-- Utiliza `systemInstruction` para que Santa responda cálido, ingenioso y festivo, en el mismo idioma de la carta y en un máximo de **3 párrafos**, usando las plantillas locales como respaldo automático ante cualquier fallo.
+- Utiliza `SANTA_SYSTEM_PROMPT` como `systemInstruction` para que Santa responda cálido, mágico y cercano, en el mismo idioma de la carta y en un máximo de **2 párrafos**, sin romper nunca el personaje y usando las plantillas locales como respaldo automático ante cualquier fallo.
 - Se presenta con apariencia de **postal real**:
   - **Borde tipo sello postal** (marco perforado/dentado alrededor de la postal y estampilla oficial del Polo Norte con matasellos).
   - **Tipografía manuscrita** (`Caveat`) para el mensaje de la carta, simulando escritura a mano.

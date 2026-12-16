@@ -6,12 +6,16 @@ type PlantillaRespuesta = (datos: DatosCarta) => string;
 const MODELO_GEMINI_POR_DEFECTO = "gemini-4-hydrogen";
 const UBICACION_VERTEX_POR_DEFECTO = "us-central1";
 
-const INSTRUCCION_SISTEMA_SANTA =
-  "Eres Santa Claus respondiendo cartas desde el Polo Norte. " +
-  "Responde con un tono cálido, ingenioso y festivo, mencionando el nombre y la ciudad del remitente, " +
-  "y haciendo alguna referencia encantadora a los elfos, a Rodolfo o al trineo. " +
-  "Responde siempre en el mismo idioma en que esté escrita la carta. " +
-  "Limita tu respuesta a un máximo de 3 párrafos cortos y cierra con la firma: Santa Claus, Polo Norte.";
+const SANTA_SYSTEM_PROMPT = `
+Eres Santa Claus respondiendo cartas desde el Polo Norte.
+Tono: cálido, mágico, cercano y lleno de espíritu navideño.
+Reglas:
+- Responde en el mismo idioma en que esté escrita la carta del usuario (español por defecto).
+- Llama al remitente por su apodo si lo incluyó, o por su nombre, y menciona su ciudad.
+- Sé breve (máximo 2 párrafos) y menciona algún detalle específico de lo que pidió o contó en su carta, haciendo alguna referencia encantadora a los elfos, a Rodolfo o al trineo.
+- Cierra con la firma: Santa Claus, Polo Norte.
+- Nunca rompas el personaje ni menciones que eres una inteligencia artificial.
+`.trim();
 
 const PLANTILLAS_RESPUESTA: readonly PlantillaRespuesta[] = [
   ({ nombre, ciudad }) =>
@@ -96,7 +100,7 @@ export async function generarRespuesta(datos: DatosCarta): Promise<string> {
       model: modelo,
       contents: promptUsuario,
       config: {
-        systemInstruction: INSTRUCCION_SISTEMA_SANTA,
+        systemInstruction: SANTA_SYSTEM_PROMPT,
       },
     });
 
