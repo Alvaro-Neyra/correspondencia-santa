@@ -1,10 +1,10 @@
-import type { CartaGuardada } from "@/types/carta";
+import type { CartaReciente } from "@/types/carta";
 
 interface ListaCartasRecientesProps {
-  cartas: CartaGuardada[];
+  cartas: CartaReciente[];
   estaCargando: boolean;
   errorCarga: string | null;
-  onSeleccionarCarta: (carta: CartaGuardada) => void;
+  onSeleccionarCarta: (carta: CartaReciente) => void;
 }
 
 function formatearHora(fechaIso: string): string {
@@ -73,18 +73,36 @@ export function ListaCartasRecientes({
               </span>
             </p>
             <time
-              dateTime={elemento.fechaCreacion}
+              dateTime={elemento.createdAt}
               className="font-mono text-xs font-medium text-tinta-suave"
             >
-              {formatearHora(elemento.fechaCreacion)}
+              {formatearHora(elemento.createdAt)}
             </time>
           </div>
 
           <p className="mt-2 line-clamp-3 text-base leading-relaxed text-tinta-suave">
-            {elemento.carta}
+            {elemento.respuesta}
           </p>
 
-          <div className="mt-3 flex justify-end">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            {typeof elemento.nivel_espiritu_navideno === "number" ? (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-borde-doodle bg-dorado-brillo/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary-texto">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  className="h-3.5 w-3.5 text-dorado"
+                >
+                  <path d="M12 2.5l2.8 5.7 6.3.9-4.5 4.4 1.1 6.2L12 16.8l-5.7 2.9 1.1-6.2-4.5-4.4 6.3-.9z" />
+                </svg>
+                <span>
+                  Espíritu navideño: {elemento.nivel_espiritu_navideno}/10
+                </span>
+              </span>
+            ) : (
+              <span />
+            )}
+
             <button
               type="button"
               onClick={() => onSeleccionarCarta(elemento)}

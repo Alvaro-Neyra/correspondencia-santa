@@ -1,53 +1,104 @@
-import { MAXIMO_CARTAS_RECIENTES } from "@/lib/constantes";
-import type { CartaGuardada } from "@/types/carta";
+import {
+  FieldValue,
+  Firestore,
+  type Timestamp,
+} from "@google-cloud/firestore";
+import {
+  COLECCION_CARTAS_FIRESTORE,
+  MAXIMO_CARTAS_RECIENTES,
+} from "@/lib/constantes";
+import type { CartaReciente, DatosCarta } from "@/types/carta";
 
-interface AlmacenGlobalCartas {
-  __correspondenciaSantaCartas?: CartaGuardada[];
-  __correspondenciaSantaTotal?: number;
+interface AlmacenGlobalFirestore {
+  __correspondenciaSantaFirestore?: Firestore;
 }
 
-function obtenerAmbitoGlobal(): AlmacenGlobalCartas {
-  return globalThis as unknown as AlmacenGlobalCartas;
+interface DocumentoCartaFirestore {
+  nombre?: unknown;
+  ciudad?: unknown;
+  respuesta?: unknown;
+  createdAt?: Timestamp | Date | string;
+  nivel_espiritu_navideno?: unknown;
 }
 
-function obtenerAlmacen(): CartaGuardada[] {
-  const ambitoGlobal = obtenerAmbitoGlobal();
-  if (!ambitoGlobal.__correspondenciaSantaCartas) {
-    ambitoGlobal.__correspondenciaSantaCartas = [];
+function obtenerClienteFirestore(): Firestore {
+  const ambitoGlobal = globalThis as unknown as AlmacenGlobalFirestore;
+  if (!ambitoGlobal.__correspondenciaSantaFirestore) {
+    const proyecto = process.env.GOOGLE_CLOUD_PROJECT?.trim();
+    ambitoGlobal.__correspondenciaSantaFirestore = new Firestore(
+      proyecto ? { projectId: proyecto } : {}
+    );
   }
-  return ambitoGlobal.__correspondenciaSantaCartas;
+  return ambitoGlobal.__correspondenciaSantaFirestore;
 }
 
-/**
- * Guarda una nueva carta al inicio de la lista en memoria, actualiza el contador total
- * y mantiene el límite configurado de cartas recientes.
- */
-export function guardarCarta(carta: CartaGuardada): CartaGuardada {
-  const almacen = obtenerAlmacen();
-  almacen.unshift(carta);
-
-  if (almacen.length > MAXIMO_CARTAS_RECIENTES) {
-    almacen.length = MAXIMO_CARTAS_RECIENTES;
+function formatearCreatedAt(valor: DocumentoCartaFirestore["createdAt"]): string {
+  if (valor && typeof valor === "object" && "toDate" in valor && typeof valor.toDate === "function") {
+    return valor.toDate().toISOString();
   }
-
-  const ambitoGlobal = obtenerAmbitoGlobal();
-  ambitoGlobal.__correspondenciaSantaTotal =
-    (ambitoGlobal.__correspondenciaSantaTotal ?? Math.max(0, almacen.length - 1)) + 1;
-
-  return carta;
+  if (valor instanceof Date) {
+    return valor.toISOString();
+  }
+  if (typeof valor === "string" && valor.trim()) {
+    return valor;
+  }
+  return new Date().toISOString();
 }
 
 /**
- * Devuelve una copia de las cartas recientes ordenadas de la más nueva a la más antigua.
+ * Guarda una carta en la colección "cartas" de Firestore usando ADC y timestamp del servidor.
+ * Si falla la escritura, registra el error y devuelve null sin interrumpir la respuesta al usuario.
  */
-export function obtenerCartasRecientes(): CartaGuardada[] {
-  return [...obtenerAlmacen()];
+export async function guardarCartaEnFirestore(
+  datos: DatosCarta,
+  respuesta: string,
+  nivelEspirituNavideno: number
+): Promise<string | null> {
+  try {
+    const db = obtenerClienteFirestore();
+    const referencia = await db.collection(COLECCION_CARTAS_FIRESTORE).add({
+      nombre: datos.nombre,
+      ciudad: datos.ciudad,
+      carta: datos.carta,
+      respuesta,
+      nivel_espiritu_navideno: nivelEspirituNavideno,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return referencia.id;
+  } catch (error) {
+    console.error("Error al guardar la carta en Firestore:", error);
+    return null;
+  }
 }
 
 /**
- * Devuelve la cantidad total de cartas recibidas por Santa en la instancia actual.
+ * Consulta las 20 cartas más recientes ordenadas por createdAt descendente.
+ * Devuelve únicamente id, nombre, ciudad, respuesta y createdAt.
  */
-export function obtenerTotalCartasRecibidas(): number {
-  const ambitoGlobal = obtenerAmbitoGlobal();
-  return ambitoGlobal.__correspondenciaSantaTotal ?? obtenerAlmacen().length;
+export async function obtenerCartasRecientesFirestore(): Promise<CartaReciente[]> {
+  const db = obtenerClienteFirestore();
+  const snapshot = await db
+    .collection(COLECCION_CARTAS_FIRESTORE)
+    .orderBy("createdAt", "desc")
+    .limit(MAXIMO_CARTAS_RECIENTES)
+    .get();
+
+  return snapshot.docs.map((doc) => {
+    const data = doc.data() as DocumentoCartaFirestore;
+    const nivelEspiritu =
+      typeof data.nivel_espiritu_navideno === "number"
+        ? data.nivel_espiritu_navideno
+        : undefined;
+
+    return {
+      id: doc.id,
+      nombre: typeof data.nombre === "string" ? data.nombre : "",
+      ciudad: typeof data.ciudad === "string" ? data.ciudad : "",
+      respuesta: typeof data.respuesta === "string" ? data.respuesta : "",
+      createdAt: formatearCreatedAt(data.createdAt),
+      ...(nivelEspiritu !== undefined
+        ? { nivel_espiritu_navideno: nivelEspiritu }
+        : {}),
+    };
+  });
 }

@@ -2,19 +2,19 @@
 
 import { ListaCartasRecientes } from "@/components/ListaCartasRecientes";
 import { PostalSanta } from "@/components/PostalSanta";
-import type { CartaGuardada } from "@/types/carta";
+import type { CartaReciente } from "@/types/carta";
 
 export type PestanaBuzon = "postal" | "recientes";
 
 interface BuzonNavidenoProps {
   pestanaActiva: PestanaBuzon;
   onCambiarPestana: (pestana: PestanaBuzon) => void;
-  cartaActiva: CartaGuardada | null;
-  cartasRecientes: CartaGuardada[];
+  cartaActiva: CartaReciente | null;
+  cartasRecientes: CartaReciente[];
   estaEnviando: boolean;
   estaCargandoRecientes: boolean;
   errorRecientes: string | null;
-  onSeleccionarCartaReciente: (carta: CartaGuardada) => void;
+  onSeleccionarCartaReciente: (carta: CartaReciente) => void;
 }
 
 /**

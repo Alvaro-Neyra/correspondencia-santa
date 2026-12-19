@@ -1,35 +1,14 @@
-import { NextResponse, connection } from "next/server";
+import { NextResponse } from "next/server";
 import { MENSAJES_APLICACION } from "@/lib/constantes";
-import {
-  guardarCarta,
-  obtenerCartasRecientes,
-  obtenerTotalCartasRecibidas,
-} from "@/lib/repositorioCartas";
+import { calcularNivelEspirituNavideno } from "@/lib/espirituNavideno";
+import { guardarCartaEnFirestore } from "@/lib/repositorioCartas";
 import { generarRespuesta } from "@/lib/santa";
 import { validarDatosCarta } from "@/lib/validacionCarta";
-import type { CartaGuardada, RespuestaErrorApi } from "@/types/carta";
+import type { CartaReciente, RespuestaErrorApi } from "@/types/carta";
 
 /**
- * Devuelve la lista de cartas recientes almacenadas en memoria del servidor.
- */
-export async function GET(): Promise<NextResponse> {
-  await connection();
-
-  try {
-    const cartas = obtenerCartasRecientes();
-    const totalCartas = obtenerTotalCartasRecibidas();
-    return NextResponse.json({ cartas, totalCartas }, { status: 200 });
-  } catch (error) {
-    console.error("Error al consultar cartas recientes:", error);
-    const cuerpoError: RespuestaErrorApi = {
-      error: MENSAJES_APLICACION.errorInternoServidor,
-    };
-    return NextResponse.json(cuerpoError, { status: 500 });
-  }
-}
-
-/**
- * Valida una nueva carta, la guarda en memoria y devuelve la respuesta festiva de Santa.
+ * Valida una nueva carta, genera la respuesta de Santa con Gemini
+ * y la persiste en Firestore (sin bloquear la respuesta si Firestore falla).
  */
 export async function POST(solicitud: Request): Promise<NextResponse> {
   let cuerpo: unknown;
@@ -56,23 +35,29 @@ export async function POST(solicitud: Request): Promise<NextResponse> {
     }
 
     const { datosNormalizados } = resultadoValidacion;
-    const respuestaSanta = await generarRespuesta(datosNormalizados);
+    const nivelEspirituNavideno = calcularNivelEspirituNavideno(
+      datosNormalizados.carta
+    );
+    const respuesta = await generarRespuesta(datosNormalizados);
+    const idFirestore = await guardarCartaEnFirestore(
+      datosNormalizados,
+      respuesta,
+      nivelEspirituNavideno
+    );
 
-    const cartaGuardada: CartaGuardada = {
-      id: crypto.randomUUID(),
-      ...datosNormalizados,
-      respuestaSanta,
-      fechaCreacion: new Date().toISOString(),
+    const cartaPublica: CartaReciente = {
+      id: idFirestore ?? crypto.randomUUID(),
+      nombre: datosNormalizados.nombre,
+      ciudad: datosNormalizados.ciudad,
+      respuesta,
+      createdAt: new Date().toISOString(),
+      nivel_espiritu_navideno: nivelEspirituNavideno,
     };
-
-    guardarCarta(cartaGuardada);
-    const totalCartas = obtenerTotalCartasRecibidas();
 
     return NextResponse.json(
       {
-        carta: cartaGuardada,
-        respuestaSanta,
-        totalCartas,
+        carta: cartaPublica,
+        respuestaSanta: respuesta,
       },
       { status: 201 }
     );

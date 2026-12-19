@@ -8,23 +8,22 @@ import {
   TIEMPO_ENTREGA_ELFOS_MS,
 } from "@/lib/constantes";
 import type {
-  CartaGuardada,
+  CartaReciente,
   DatosCarta,
   ErroresValidacionCarta,
   RespuestaErrorApi,
 } from "@/types/carta";
 
 const RUTA_API_CARTA = "/api/carta";
+const RUTA_API_CARTAS = "/api/cartas";
 
 interface RespuestaListaCartas {
-  cartas: CartaGuardada[];
-  totalCartas?: number;
+  cartas: CartaReciente[];
 }
 
 interface RespuestaEnvioCarta {
-  carta: CartaGuardada;
+  carta: CartaReciente;
   respuestaSanta: string;
-  totalCartas?: number;
 }
 
 function esperarMs(milisegundos: number): Promise<void> {
@@ -38,8 +37,8 @@ function esperarMs(milisegundos: number): Promise<void> {
  */
 export function CorrespondenciaWorkspace() {
   const [pestanaActiva, setPestanaActiva] = useState<PestanaBuzon>("postal");
-  const [cartaActiva, setCartaActiva] = useState<CartaGuardada | null>(null);
-  const [cartasRecientes, setCartasRecientes] = useState<CartaGuardada[]>([]);
+  const [cartaActiva, setCartaActiva] = useState<CartaReciente | null>(null);
+  const [cartasRecientes, setCartasRecientes] = useState<CartaReciente[]>([]);
   const [totalCartas, setTotalCartas] = useState(0);
   const [estaEnviando, setEstaEnviando] = useState(false);
   const [estaCargandoRecientes, setEstaCargandoRecientes] = useState(true);
@@ -52,7 +51,7 @@ export function CorrespondenciaWorkspace() {
 
     async function obtenerIniciales(): Promise<void> {
       try {
-        const respuesta = await fetch(RUTA_API_CARTA, { cache: "no-store" });
+        const respuesta = await fetch(RUTA_API_CARTAS, { cache: "no-store" });
         if (!respuesta.ok) {
           throw new Error(MENSAJES_APLICACION.errorCargarRecientes);
         }
@@ -61,9 +60,7 @@ export function CorrespondenciaWorkspace() {
         if (!cancelado) {
           const lista = Array.isArray(datos.cartas) ? datos.cartas : [];
           setCartasRecientes(lista);
-          setTotalCartas(
-            typeof datos.totalCartas === "number" ? datos.totalCartas : lista.length
-          );
+          setTotalCartas(lista.length);
           setErrorRecientes(null);
         }
       } catch (error) {
@@ -110,10 +107,8 @@ export function CorrespondenciaWorkspace() {
 
       const resultado = (await respuesta.json()) as RespuestaEnvioCarta;
       setCartaActiva(resultado.carta);
-      setCartasRecientes((previas) => [resultado.carta, ...previas]);
-      setTotalCartas((previo) =>
-        typeof resultado.totalCartas === "number" ? resultado.totalCartas : previo + 1
-      );
+      setCartasRecientes((previas) => [resultado.carta, ...previas].slice(0, 20));
+      setTotalCartas((previo) => previo + 1);
       return true;
     } catch (error) {
       console.error("Error de red al enviar la carta:", error);

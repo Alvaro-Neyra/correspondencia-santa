@@ -10,6 +10,7 @@
 - **Estilos y tipografía:** Tailwind CSS `4.3.3` con fuentes `Playfair Display` y `Plus Jakarta Sans` mediante `next/font/google`.
 - **Runtime y despliegue:** Node.js `20` (`node:20-alpine` en contenedor Docker para Google Cloud Run).
 - **IA Generativa:** SDK oficial `@google/genai` configurado para **Vertex AI / Google Cloud** mediante ADC / cuenta de servicio (sin API keys), modelo `gemini-4-hydrogen` por defecto.
+- **Persistencia:** Google Cloud Firestore (`@google-cloud/firestore`) mediante ADC (sin API keys ni archivos `.json` de credenciales).
 - **Calidad de código:** ESLint (`eslint-config-next`).
 
 ## 3. Funcionalidades
@@ -34,8 +35,8 @@
 
 ### Cartas recientes (`ListaCartasRecientes`)
 - Accesible desde la pestaña **Cartas recientes** del buzón navideño.
-- Consulta el endpoint `GET /api/carta` al cargar la aplicación y se actualiza automáticamente tras cada envío exitoso (`POST /api/carta`).
-- Muestra remitente, ciudad, hora de envío, vista previa del mensaje y la acción **"Ver postal de Santa →"** para abrir su postal correspondiente.
+- Consulta el endpoint `GET /api/cartas` (`export const dynamic = "force-dynamic"`) al cargar la aplicación, trayendo desde Firestore las **20 cartas más recientes** ordenadas por `createdAt` descendente (devolviendo únicamente `id`, `nombre`, `ciudad`, `respuesta`, `createdAt` y `nivel_espiritu_navideno`).
+- Muestra remitente, ciudad, hora de envío, extracto de la respuesta de Santa, insignia con `nivel_espiritu_navideno` (1 a 10) y la acción **"Ver postal de Santa →"** para abrir su postal correspondiente.
 
 ### Adornos y nieve sutil de fondo (`NieveFondo`)
 - Añade una animación sutil en el fondo general de la aplicación (`pointer-events-none`, `aria-hidden="true"`):
@@ -128,8 +129,8 @@ La aplicación incluye un `Dockerfile` multi-etapa optimizado con `output: "stan
 
 ## 7. Decisiones tomadas
 - **Integración con Gemini en Vertex AI + respaldo local:** `generarRespuesta({ nombre, ciudad, carta })` en `src/lib/santa.ts` invoca al modelo `gemini-4-hydrogen` mediante `@google/genai` con `vertexai: true` y credenciales ADC / cuenta de servicio (configurando `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION` y `GEMINI_MODEL` por variables de entorno). Si no hay credenciales configuradas o falla la llamada al modelo, recurre automáticamente a las cuatro plantillas festivas locales en español.
-- **Almacenamiento en memoria del servidor:** `src/lib/repositorioCartas.ts` conserva hasta `25` cartas recientes (`MAXIMO_CARTAS_RECIENTES`) en un arreglo anclado a `globalThis`. Esto evita requerir base de datos en esta primera versión y mantiene el estado durante recargas HMR en desarrollo, aunque los datos no persisten entre reinicios ni entre réplicas de Cloud Run.
-- **Next.js `standalone` + `await connection()`:** Se habilitó `output: "standalone"` para reducir el tamaño del contenedor en Cloud Run y se invocó `await connection()` en `GET /api/carta` para garantizar que la ruta sea dinámica bajo `cacheComponents: true`.
+- **Almacenamiento permanente en Firestore con tolerancia a fallos:** `src/lib/repositorioCartas.ts` usa `@google-cloud/firestore` con ADC para guardar cada carta en la colección `cartas` (`nombre`, `ciudad`, `carta`, `respuesta`, `nivel_espiritu_navideno` y `createdAt` con `FieldValue.serverTimestamp()`). Si el guardado en Firestore falla, registra el error en logs del servidor y devuelve igualmente la respuesta de Santa al usuario.
+- **`next.config.ts` (`output: "standalone"`):** Configurado para Cloud Run sin `cacheComponents` para permitir `export const dynamic = "force-dynamic"` en `GET /api/cartas`.
 - **Validación compartida:** `validarDatosCarta` se reutiliza tanto en el formulario del cliente como en el endpoint `POST /api/carta` para mantener reglas consistentes (campos obligatorios no vacíos y máximo `500` caracteres).
 
 ## 8. Pendientes

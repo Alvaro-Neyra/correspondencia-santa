@@ -4,9 +4,14 @@
 export const LIMITE_CARACTERES_CARTA = 500;
 
 /**
- * Cantidad máxima de cartas recientes conservadas en memoria del servidor.
+ * Cantidad máxima de cartas recientes consultadas en Firestore.
  */
-export const MAXIMO_CARTAS_RECIENTES = 25;
+export const MAXIMO_CARTAS_RECIENTES = 20;
+
+/**
+ * Nombre de la colección de cartas en Google Cloud Firestore.
+ */
+export const COLECCION_CARTAS_FIRESTORE = "cartas";
 
 /**
  * Tiempo mínimo simulado (ms) para mostrar la entrega de los elfos si la respuesta es instantánea.

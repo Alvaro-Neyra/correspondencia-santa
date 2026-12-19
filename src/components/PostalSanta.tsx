@@ -1,7 +1,7 @@
-import type { CartaGuardada } from "@/types/carta";
+import type { CartaReciente } from "@/types/carta";
 
 interface PostalSantaProps {
-  cartaActiva: CartaGuardada | null;
+  cartaActiva: CartaReciente | null;
   estaEnviando: boolean;
 }
 
@@ -83,7 +83,7 @@ export function PostalSanta({ cartaActiva, estaEnviando }: PostalSantaProps) {
     );
   }
 
-  const { cuerpo, firma } = separarCuerpoYFirma(cartaActiva.respuestaSanta);
+  const { cuerpo, firma } = separarCuerpoYFirma(cartaActiva.respuesta);
 
   return (
     <article
@@ -135,10 +135,10 @@ export function PostalSanta({ cartaActiva, estaEnviando }: PostalSantaProps) {
                   Polo Norte
                 </span>
                 <time
-                  dateTime={cartaActiva.fechaCreacion}
+                  dateTime={cartaActiva.createdAt}
                   className="mt-0.5 block font-mono text-[10px] text-tinta-suave"
                 >
-                  {formatearFechaCorta(cartaActiva.fechaCreacion)}
+                  {formatearFechaCorta(cartaActiva.createdAt)}
                 </time>
               </div>
             </div>

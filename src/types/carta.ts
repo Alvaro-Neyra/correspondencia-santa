@@ -8,12 +8,16 @@ export interface DatosCarta {
 }
 
 /**
- * Representa una carta almacenada en el servidor junto con la respuesta de Santa.
+ * Representa una carta pública devuelta por GET /api/cartas y mostrada en la interfaz.
+ * Excluye intencionalmente el texto original de la carta.
  */
-export interface CartaGuardada extends DatosCarta {
+export interface CartaReciente {
   id: string;
-  respuestaSanta: string;
-  fechaCreacion: string;
+  nombre: string;
+  ciudad: string;
+  respuesta: string;
+  createdAt: string;
+  nivel_espiritu_navideno?: number;
 }
 
 /**
